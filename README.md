@@ -1,5 +1,10 @@
 # AttendX — Smart RFID Attendance Management System
 
+<p align="center">
+  <img src="https://img.shields.io/badge/status-active%20development-yellow" alt="Status">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
+</p>
+
 An IoT-powered attendance management platform combining RFID hardware, embedded systems, and modern web technologies. Students tap RFID cards on an ESP32 terminal to mark attendance; faculty control sessions; admins manage the system; and the dashboard provides real-time analytics.
 
 ## Features
