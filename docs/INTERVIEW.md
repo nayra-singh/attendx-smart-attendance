@@ -140,6 +140,54 @@ Basic UID-only RFID can be cloned with ~$10-20 hardware. The system is an **auto
 - CDN for static assets
 - Batch API processing for large imports
 
+## Why Next.js 16?
+
+- Latest stable Next.js with Turbopack for faster builds
+- Proxy (edge middleware) replaces `middleware.ts` from Next.js 12-15
+- Route handlers are the idiomatic API layer (no separate Express server)
+- Built-in TypeScript and Tailwind CSS support
+- Static + dynamic rendering in the same app
+- Server components reduce client-side JavaScript
+
+## Why not Express.js?
+
+- Express would mean maintaining a separate server, duplicating auth logic
+- Next.js route handlers + proxy give the same REST API capability
+- Unified deployment (one process instead of two)
+- Better developer experience with HMR, Turbopack, etc.
+
+## Why Tailwind CSS 4?
+
+- CSS-first configuration (no `tailwind.config.js`)
+- Improved performance with native CSS cascade layers
+- Better `@apply` and `@theme` directives
+- Smaller bundle with automatic unused style removal
+
+## Why Zod v4 over Zod v3?
+
+- Faster validation engine
+- Improved TypeScript type inference
+- Better error messages
+- Same familiar API (`z.object`, `z.string`, `.safeParse`)
+- Import from `"zod"` not `"zod/v4"`
+
+## Why Prisma 7 + Driver Adapter?
+
+- Prisma 7 requires a driver adapter (`@prisma/adapter-pg` + `pg`)
+- Provides direct database connection pooling
+- Better integration with PostgreSQL-specific features
+- No more `prisma migrate` CLI dependency for runtime
+- Generated client at `@/generated/prisma/client`
+
+## What security measures did you add?
+
+- **Rate limiting**: Login endpoint throttled (10 req/min per IP) in the proxy
+- **Security headers**: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy via `next.config.ts`
+- **Input sanitization**: HTML tag stripping + entity escaping on all string fields via Zod transforms
+- **Email normalization**: All emails lowercased and trimmed
+- **Auth secret hardening**: Production build warns if `AUTH_SECRET` is unset
+- **Rate limit library**: Custom in-memory edge-compatible `rateLimit()`
+
 ## What would you improve?
 
 - Add offline queue mode with conflict resolution
@@ -149,3 +197,6 @@ Basic UID-only RFID can be cloned with ~$10-20 hardware. The system is an **auto
 - Add push notifications for low attendance
 - Build a mobile app for faculty
 - Implement OAuth2/SSO for enterprise use
+- Replace in-memory rate limiting with distributed Redis/Upstash
+- Add end-to-end tests with Playwright or Cypress
+- Set up Vercel Analytics and monitoring

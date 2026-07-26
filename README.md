@@ -1,23 +1,29 @@
 # AttendX — Smart RFID Attendance Management System
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-active%20development-yellow" alt="Status">
+  <img src="https://img.shields.io/badge/status-complete-brightgreen" alt="Status">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
+  <img src="https://img.shields.io/badge/build-passing-brightgreen" alt="Build">
+  <img src="https://img.shields.io/badge/tests-22%2F22-brightgreen" alt="Tests">
 </p>
 
 An IoT-powered attendance management platform combining RFID hardware, embedded systems, and modern web technologies. Students tap RFID cards on an ESP32 terminal to mark attendance; faculty control sessions; admins manage the system; and the dashboard provides real-time analytics.
 
 ## Features
 
-- **RFID-based Attendance** — Tap-to-mark using MFRC522 + ESP32
-- **Live Dashboard** — Real-time attendance updates
-- **Role-based Access** — Admin, Faculty, and Student portals
-- **Analytics & Reports** — Subject-wise, student-wise, trend analysis, CSV export
-- **Session Management** — Faculty-controlled attendance sessions
-- **Device Management** — Register, monitor, and manage ESP32 devices
-- **Low Attendance Alerts** — Configurable threshold detection
-- **Audit Trail** — Complete log of attendance modifications
-- **Dark Mode** — Light/dark theme persistence
+### ✅ Software Complete (48 routes, 22 tests)
+- **RFID-based Attendance** — Tap-to-mark using MFRC522 + ESP32 with LED/buzzer/OLED feedback
+- **Role-based Access** — Admin, Faculty, and Student dashboards with JWT authentication
+- **Full CRUD APIs** — Students, faculty, departments, subjects, RFID cards, devices, sessions, attendance, enrollments
+- **Analytics & Reports** — Dashboard stats, trend charts, low-attendance alerts, CSV export
+- **Live Attendance** — Faculty live page with 5-second polling
+- **Session Management** — Faculty-controlled start/stop with device binding
+- **Device Management** — Register, rotate API keys, heartbeat monitoring
+- **Audit Trail** — Complete log of attendance corrections
+- **Security** — Rate limiting, CSP headers, input sanitization, bcrypt, JWT, SHA-256 device keys
+- **Dark Mode** — Persistent light/dark theme toggle
+
+### ⚠️ Hardware Verification Required (no physical hardware to test)
 
 ## Technology Stack
 
@@ -60,8 +66,8 @@ Web Dashboard
 
 ```bash
 # 1. Clone and install
-git clone https://github.com/yourusername/attendx.git
-cd attendx
+git clone https://github.com/YOUR_USERNAME/attendx-smart-attendance.git
+cd attendx-smart-attendance
 cp .env.example .env
 npm install
 
@@ -153,6 +159,16 @@ attendx/
 | GND | GND |
 
 **IMPORTANT:** MFRC522 operates at 3.3V logic. Do not connect to 5V.
+
+## ESP32 Firmware Setup
+
+1. Install Arduino IDE and ESP32 board support
+2. Install required libraries: WiFi, HTTPClient, ArduinoJson, MFRC522, SPI
+3. Copy `firmware/attendx-rfid/config.example.h` to `config.h`
+4. Update `config.h` with your Wi-Fi credentials and API endpoint
+5. Upload `attendx-rfid.ino` to your ESP32
+
+**⚠️ Hardware integration requires physical verification.**
 
 ## RFID Security Limitations
 

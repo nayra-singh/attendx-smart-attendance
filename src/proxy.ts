@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifySessionToken } from "./lib/auth";
+import { rateLimit, rateLimitKey } from "./lib/rate-limit";
 
 const publicPaths = [
   "/",
@@ -13,6 +14,16 @@ const authPaths = ["/login"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === "/api/auth/login") {
+    const rl = rateLimit(rateLimitKey(request), { interval: 60000, maxRequests: 10 });
+    if (!rl.allowed) {
+      return new NextResponse(JSON.stringify({ success: false, message: "Too many login attempts. Try again later." }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", "Retry-After": "60" },
+      });
+    }
+  }
 
   if (publicPaths.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();

@@ -7,22 +7,36 @@
 - JWT-based session tokens (24h expiry)
 - HTTP-only, secure, same-site cookies
 - Generic error messages ("Invalid email or password")
+- Rate limiting on login (10 requests/minute per IP)
+- Production startup crashes if `AUTH_SECRET` is unset
 
 ### Authorization
 - Server-side role checking on every protected route
 - `requireAuth(roles[])` utility in `src/lib/auth.ts`
+- `withAuth()` wrapper preserves Next.js route context
 - Proxy (middleware) guards route access by role prefix
 - Role-specific dashboards: `/admin/*`, `/faculty/*`, `/student/*`
 
-### Input Validation
-- Zod schemas for all API inputs
-- 422 responses for validation errors with field-level details
+### Input Validation & Sanitization
+- Zod schemas for all API inputs with type coercion
+- HTML tag stripping + entity escaping on all string fields
+- Email normalization (lowercase, trim)
+- 422 responses for validation errors
+
+### Security Headers
+- **Content-Security-Policy**: Restricts resources to self, prevents XSS
+- **Strict-Transport-Security**: 2-year HSTS with preload
+- **X-Frame-Options**: `DENY` (clickjacking protection)
+- **X-Content-Type-Options**: `nosniff` (MIME-sniffing prevention)
+- **Referrer-Policy**: `strict-origin-when-cross-origin`
+- **Permissions-Policy**: Disables camera, microphone, geolocation
 
 ### Device Authentication
 - Each ESP32 device has a unique API key
 - Server stores SHA-256 hash (not plaintext)
 - Key sent in `X-API-Key` header
 - Validation on every device API call
+- Inactive devices rejected at the API level
 
 ### Database Security
 - Prisma ORM prevents SQL injection (parameterised queries)

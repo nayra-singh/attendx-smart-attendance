@@ -55,6 +55,11 @@ jobs:
       - name: Lint
         run: npx eslint .
 
+      - name: Run tests
+        run: npx vitest run
+        env:
+          AUTH_SECRET: ci-test-secret
+
       - name: Build
         run: npm run build
         env:

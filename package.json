@@ -14,6 +14,7 @@
     "prisma:studio": "prisma studio",
     "db:setup": "prisma migrate dev && tsx prisma/seed.ts",
     "test": "vitest run",
+    "test:ci": "vitest run && npm run build",
     "test:watch": "vitest",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down"
@@ -38,6 +39,8 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/react": "^16.3.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^20",
@@ -48,8 +51,10 @@
     "dotenv": "^16.6.1",
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.10"
   }
 }

@@ -2,13 +2,13 @@
 #define CONFIG_H
 
 // Wi-Fi Configuration
-#define WIFI_SSID "your-wifi-ssid"
-#define WIFI_PASSWORD "your-wifi-password"
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
 
 // Backend API Configuration
-#define API_BASE_URL "https://your-server.com/api"
-#define DEVICE_ID "ATTEND-001"
-#define DEVICE_API_KEY "test-device-key-room101"
+#define API_BASE_URL "YOUR_API_URL"
+#define DEVICE_ID "YOUR_DEVICE_ID"
+#define DEVICE_SECRET "YOUR_DEVICE_SECRET"
 
 // MFRC522 Pin Configuration (ESP32)
 #define RFID_SS_PIN 5   // SDA/SS

@@ -35,8 +35,14 @@ yarn-error.log*
 .claude/
 .windsurf/
 
+# ESP32 firmware secrets
+firmware/attendx-rfid/config.h
+firmware/esp32-diagnostic/config.h
+
 # env files (can opt-in for committing if needed)
-.env*
+.env
+.env.local
+.env.*.local
 !.env.example
 
 # vercel
@@ -47,3 +53,7 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# ESP32 firmware credentials
+firmware/**/config.h
+!firmware/**/config.example.h

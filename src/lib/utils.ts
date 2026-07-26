@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
 
 export function apiError(
   message: string,
@@ -16,13 +17,11 @@ export function apiSuccess<T>(data: T, status = 200): NextResponse {
 }
 
 export function generateDeviceApiKey(): { key: string; hash: string } {
-  const crypto = require("crypto");
   const key = crypto.randomBytes(32).toString("hex");
   const hash = crypto.createHash("sha256").update(key).digest("hex");
   return { key, hash };
 }
 
 export function hashDeviceKey(key: string): string {
-  const crypto = require("crypto");
   return crypto.createHash("sha256").update(key).digest("hex");
 }

@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -17,11 +18,11 @@ async function main() {
     create: { name: "Electronics & Communication Engineering", code: "ECE" },
   });
 
-  const cse = await prisma.department.upsert({
-    where: { code: "CSE" },
-    update: {},
-    create: { name: "Computer Science & Engineering", code: "CSE" },
-  });
+  // const cse = await prisma.department.upsert({
+  //   where: { code: "CSE" },
+  //   update: {},
+  //   create: { name: "Computer Science & Engineering", code: "CSE" },
+  // });
 
   // Admin user
   const adminUser = await prisma.user.upsert({
@@ -158,7 +159,6 @@ async function main() {
   console.log("  Created RFID cards");
 
   // Devices
-  const crypto = require("crypto");
   const apiKeyHash = crypto.createHash("sha256").update("test-device-key-room101").digest("hex");
   const apiKeyHash2 = crypto.createHash("sha256").update("test-device-key-room102").digest("hex");
 

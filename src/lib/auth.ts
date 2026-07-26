@@ -6,6 +6,9 @@ import { prisma } from "./prisma";
 const SALT_ROUNDS = 12;
 const SESSION_COOKIE = "attendx_session";
 const AUTH_SECRET = process.env.AUTH_SECRET || "insecure-dev-secret-change-in-production";
+if (!process.env.AUTH_SECRET && process.env.VERCEL === "1") {
+  throw new Error("AUTH_SECRET environment variable is required in production");
+}
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS);

@@ -2,10 +2,11 @@
  * AttendX - ESP32 RFID Attendance Terminal
  *
  * Reads RFID UID from MFRC522, sends to backend API,
- * and provides LED/buzzer/display feedback.
+ * and provides LED/buzzer/OLED feedback.
  *
- * Board: ESP32 DevKit V1
- * RFID:  MFRC522 (SPI)
+ * Board:    ESP32 DevKit V1 (30-pin)
+ * RFID:     MFRC522 (SPI)
+ * Display:  SSD1306 OLED 128x64 (I2C, optional)
  *
  * Wiring:
  *   MFRC522 -> ESP32
@@ -16,6 +17,8 @@
  *   RST     -> GPIO 27
  *   3.3V    -> 3.3V
  *   GND     -> GND
+ *
+ * IMPORTANT: MFRC522 uses 3.3V logic. Do NOT connect to 5V.
  */
 
 #include <WiFi.h>
@@ -25,8 +28,21 @@
 #include <SPI.h>
 #include "config.h"
 
+#ifdef OLED_ENABLED
+#if OLED_ENABLED
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+#endif
+#endif
+
 MFRC522 rfid(RFID_SS_PIN, RFID_RST_PIN);
 WiFiClientSecure wifiClient;
+HTTPClient http;
 
 unsigned long lastScanTime = 0;
 String lastUID = "";
@@ -34,17 +50,20 @@ bool apiAvailable = false;
 
 void setup() {
   Serial.begin(115200);
+  delay(500);
   Serial.println(F("\n\n=== AttendX RFID Terminal ==="));
 
   initPins();
   initSPI();
   initRFID();
+  initDisplay();
   initWiFi();
 }
 
 void loop() {
   if (WiFi.status() != WL_CONNECTED) {
     reconnectWiFi();
+    delay(100);
     return;
   }
 
@@ -64,6 +83,7 @@ void loop() {
 
   if (isDuplicateScan(uid)) {
     Serial.println(F("Duplicate scan ignored"));
+    indicateDuplicate();
     rfid.PICC_HaltA();
     return;
   }
@@ -89,12 +109,38 @@ void initPins() {
 
 void initSPI() {
   SPI.begin(RFID_SCK_PIN, RFID_MISO_PIN, RFID_MOSI_PIN, RFID_SS_PIN);
+  Serial.println(F("SPI initialized"));
 }
 
 void initRFID() {
   rfid.PCD_Init();
-  rfid.PCD_DumpVersionToSerial();
-  Serial.println(F("RFID reader initialized"));
+  byte version = rfid.PCD_ReadRegister(MFRC522::VersionReg);
+  if (version == 0x00 || version == 0xFF) {
+    Serial.println(F("WARNING: MFRC522 not detected! Check wiring."));
+  } else {
+    Serial.print(F("MFRC522 version: 0x"));
+    Serial.println(version, HEX);
+  }
+}
+
+void initDisplay() {
+#ifdef OLED_ENABLED
+#if OLED_ENABLED
+  Wire.begin(OLED_SDA_PIN, OLED_SCL_PIN);
+  if (display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    display.clearDisplay();
+    display.setTextSize(1);
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(0, 0);
+    display.println(F("AttendX"));
+    display.println(F("Ready"));
+    display.display();
+    Serial.println(F("OLED initialized"));
+  } else {
+    Serial.println(F("OLED not found"));
+  }
+#endif
+#endif
 }
 
 void initWiFi() {
@@ -113,8 +159,10 @@ void initWiFi() {
     Serial.print(F("IP: "));
     Serial.println(WiFi.localIP());
     apiAvailable = true;
+    showDisplay("AttendX", "Wi-Fi Connected", "");
   } else {
     Serial.println(F("\nWi-Fi connection failed"));
+    showDisplay("AttendX", "Wi-Fi Failed", "Check config");
   }
 }
 
@@ -146,41 +194,44 @@ String readUID() {
 }
 
 bool isDuplicateScan(String uid) {
-  if (uid == lastUID && (millis() - lastScanTime) < SCAN_DEBOUNCE_MS) {
-    return true;
-  }
-  return false;
+  return (uid == lastUID && (millis() - lastScanTime) < SCAN_DEBOUNCE_MS);
 }
 
 void sendAttendance(String uid) {
   if (!apiAvailable) {
+    Serial.println(F("API not available"));
+    showDisplay("AttendX", "Network Error", "Check connection");
     indicateError();
     return;
   }
 
-  HTTPClient http;
-  wifiClient.setInsecure(); // For development; use proper cert in production
-
   String url = String(API_BASE_URL) + "/device/attendance";
+  wifiClient.setInsecure();
+
   http.begin(wifiClient, url);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-API-Key", DEVICE_API_KEY);
   http.setTimeout(API_TIMEOUT_MS);
 
   String payload = "{\"rfidUid\":\"" + uid + "\",\"deviceId\":\"" + DEVICE_ID + "\"}";
-  Serial.print(F("Sending: "));
+  Serial.print(F("POST "));
+  Serial.println(url);
+  Serial.print(F("Body: "));
   Serial.println(payload);
 
   int httpCode = http.POST(payload);
 
   if (httpCode > 0) {
     String response = http.getString();
-    Serial.print(F("Response: "));
+    Serial.print(F("HTTP "));
+    Serial.print(httpCode);
+    Serial.print(F(": "));
     Serial.println(response);
     handleResponse(response);
   } else {
     Serial.print(F("HTTP error: "));
     Serial.println(http.errorToString(httpCode).c_str());
+    showDisplay("AttendX", "Network Error", "Server unreachable");
     indicateError();
   }
 
@@ -200,28 +251,54 @@ void handleResponse(String json) {
 
   bool success = doc["success"] | false;
   const char* code = doc["code"] | "";
+  const char* message = doc["message"] | "";
+  const char* studentName = doc["student"]["name"] | "";
+  const char* rollNumber = doc["student"]["rollNumber"] | "";
 
   if (success) {
-    indicateSuccess();
-    const char* name = doc["student"]["name"] | "";
-    const char* roll = doc["student"]["rollNumber"] | "";
     Serial.print(F("Attendance marked for: "));
-    Serial.print(name);
+    Serial.print(studentName);
     Serial.print(F(" ("));
-    Serial.print(roll);
+    Serial.print(rollNumber);
     Serial.println(F(")"));
+    showDisplay(studentName, rollNumber, "ATTENDANCE MARKED");
+    indicateSuccess();
   } else if (strcmp(code, "ALREADY_MARKED") == 0) {
+    showDisplay(studentName, rollNumber, "ALREADY MARKED");
     indicateDuplicate();
   } else {
+    Serial.print(F("Error: "));
+    Serial.println(message);
+    showDisplay("AttendX", "Error", message);
     indicateError();
   }
 }
 
+void showDisplay(const char* line1, const char* line2, const char* line3) {
+#ifdef OLED_ENABLED
+#if OLED_ENABLED
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.println(F("  AttendX"));
+  display.println();
+  display.setTextSize(1);
+  display.println(line1);
+  display.println(line2);
+  display.setTextSize(1);
+  display.print(F("  "));
+  display.println(line3);
+  display.display();
+#endif
+#endif
+}
+
 void indicateSuccess() {
   digitalWrite(LED_GREEN_PIN, HIGH);
-  digitalWrite(BUZZER_PIN, HIGH);
+  tone(BUZZER_PIN, 2000, 150);
   delay(200);
-  digitalWrite(BUZZER_PIN, LOW);
+  noTone(BUZZER_PIN);
   delay(800);
   digitalWrite(LED_GREEN_PIN, LOW);
 }
@@ -229,9 +306,9 @@ void indicateSuccess() {
 void indicateDuplicate() {
   digitalWrite(LED_YELLOW_PIN, HIGH);
   for (int i = 0; i < 2; i++) {
-    digitalWrite(BUZZER_PIN, HIGH);
+    tone(BUZZER_PIN, 1500, 80);
     delay(100);
-    digitalWrite(BUZZER_PIN, LOW);
+    noTone(BUZZER_PIN);
     delay(100);
   }
   delay(600);
@@ -240,9 +317,9 @@ void indicateDuplicate() {
 
 void indicateError() {
   digitalWrite(LED_RED_PIN, HIGH);
-  digitalWrite(BUZZER_PIN, HIGH);
+  tone(BUZZER_PIN, 1000, 400);
   delay(500);
-  digitalWrite(BUZZER_PIN, LOW);
+  noTone(BUZZER_PIN);
   delay(1000);
   digitalWrite(LED_RED_PIN, LOW);
 }
